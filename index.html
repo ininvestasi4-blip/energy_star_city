@@ -464,6 +464,13 @@ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
 sitBtn.style.display=playing()&&(sitting||nearSeat())?'block':'none';liftBtn.textContent='LIFT: PILIH LANTAI (L)';if(!nearLift())panel.style.display='none';for(const [L,a] of isi){const v=Math.abs(L-level)<2;for(const m of a)m.visible=v}liftBtn.style.display=nearLift()&&playing()?'block':'none';editBtn.style.display=nearBoard()&&Math.cos(yaw)<0&&document.querySelector('#start').style.display==='none'?'block':'none';openBtn.style.display=nearPC()&&webEl.style.display!=='flex'&&document.querySelector('#start').style.display==='none'?'block':'none';const px=camera.position.x,pz=camera.position.z,dalam=(Math.abs(px)<9&&Math.abs(pz)<13)||(px>0&&px<21&&pz>0&&pz<13),sky=dalam?skyIn:skyDay;scene.fog.near=dalam?34:90;scene.fog.far=dalam?62:220;scene.background=sky;scene.fog.color.copy(sky);renderer.render(scene,camera)}
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
+// ===== Kopi yang bisa diminum =====
+const daftarKopi=[];
+function cangkir(){const g=new THREE.Group(),m=(geo,c,y,x=0)=>{const o=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,0);g.add(o);return o};
+m(new THREE.CylinderGeometry(.13,.1,.24,16),0xffffff,.12);m(new THREE.TorusGeometry(.07,.022,8,16),0xffffff,.13,.14);
+g.userData.isi=m(new THREE.CylinderGeometry(.11,.11,.02,16),0x4a2c17,.245);scene.add(g);return g}
+function kopi(x,z){const g=cangkir();g.position.set(x,.96,z);daftarKopi.push({g,x,z,isi:true})}
+
 // ===== Area luar kantor: plaza, taman kerja, kedai kopi =====
 {const padat=(x,z,rx,rz)=>solids.push([x-rx,x+rx,z-rz,z+rz]);
 const lantai=(x,z,w,d,c)=>box(x,-.38,z,w,.35,d,c);
@@ -480,7 +487,7 @@ for(const x of [4.6,7.4])box(x,0,25.4,.18,2.6,.18,0x343c46);box(6,1.1,25.4,3.2,1
 tulisan('PAPAN PENGUMUMAN',6,3.3,25.4,3.6,'#f4c95d');tulisan('Selamat bekerja!',6,2,25.1,2.4,'#1f6b45');
 // Taman kerja luar ruang
 lantai(18,20,11,9,0x7fae62);
-for(const [x,z] of [[15.5,19],[20.5,19],[18,22.5]]){meja(x,z,0xc39a4b);box(x,.95,z,.5,.04,.35,0x343c46);box(x,.99,z-.17,.5,.32,.04,0x5cc3e8)}
+for(const [x,z] of [[15.5,19],[20.5,19],[18,22.5]]){meja(x,z,0xc39a4b);kopi(x,z+.5);kopi(x,z-.5)}
 tulisan('TAMAN KERJA',18,3.4,16.5,4);
 // Kedai kopi
 lantai(-23,-9,10,9,0xb9a98f);
@@ -488,7 +495,28 @@ box(-23,0,-12,6,1.15,1,0x6b4932);box(-23,0,-13.4,6.4,3,.2,0x8a6a4c);for(const x 
 for(let i=0;i<8;i++)box(-25.8+i*.8,3,-12.3,.8,.18,2.6,i%2?0xf4efe2:0xd9372c);
 box(-24.5,1.15,-12,.8,.7,.6,0x343c46);for(const x of [-22.6,-22,-21.4])cylinder(x,1.15,-11.8,.13,.1,.25,0xffffff);
 padat(-23,-12.4,3.2,1.2);tulisan('KEDAI KOPI',-23,4,-11.4,4,'#ffd34d');
-for(const x of [-25.5,-20.5])meja(x,-7.5,0xf4efe2)}
+for(const x of [-25.5,-20.5]){meja(x,-7.5,0xf4efe2);kopi(x,-7);kopi(x,-8)}}
+
+// ===== Tombol minum =====
+{const tombol=document.createElement('button');tombol.textContent='MINUM KOPI (K)';
+tombol.style.cssText='position:fixed;z-index:8;left:50%;bottom:200px;transform:translateX(-50%);display:none';document.body.append(tombol);
+const pegang=cangkir(),uap=[0,1,2].map(()=>{const u=new THREE.Mesh(new THREE.BoxGeometry(.02,.05,.02),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6}));pegang.add(u);return u});
+pegang.visible=false;let mulaiMinum=0;
+const dekat=()=>level?null:daftarKopi.find(k=>k.isi&&Math.hypot(camera.position.x-k.x,camera.position.z-k.z)<1.6);
+function minum(){if(mulaiMinum||!playing())return;const k=dekat();if(!k)return;k.isi=false;k.g.visible=false;mulaiMinum=performance.now();
+setTimeout(()=>{k.isi=true;k.g.visible=true},30000)}
+tombol.onclick=minum;
+document.addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.target.tagName!=='TEXTAREA'&&e.key.toLowerCase()==='k')minum()});
+(function gerak(t){requestAnimationFrame(gerak);
+tombol.style.display=!mulaiMinum&&playing()&&dekat()?'block':'none';
+if(!mulaiMinum){pegang.visible=false;return}
+const p=(performance.now()-mulaiMinum)/3600;
+if(p>=1){mulaiMinum=0;toast('Ahh, kopinya enak. Semangat bekerja!');return}
+const teguk=Math.max(0,Math.sin(p*Math.PI*6));
+pegang.visible=true;pegang.position.set(.22-teguk*.18,-.42+teguk*.2,-.8+teguk*.2).applyQuaternion(camera.quaternion).add(camera.position);
+pegang.quaternion.copy(camera.quaternion);pegang.rotateX(teguk*.8);
+pegang.userData.isi.position.y=.245-p*.14;
+uap.forEach((u,i)=>{const n=((t||0)/900+i/3)%1;u.position.set((i-1)*.05,.28+n*.2,0);u.visible=p<.7})})()}
 
 // ===== Latar kota pixel (digambar lewat kode) sebagai batas dunia =====
 {const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');
