@@ -78,8 +78,17 @@ button{border:0;border-radius:11px;background:var(--gold);color:#1b1b1b;font-wei
 .ytbar b{flex:1}.ytisi input{flex:1;min-width:160px;padding:9px;border-radius:8px;border:1px solid #ffffff35;background:#0b1422;color:#fff}
 .ytisi a{color:#f4c95d;font-size:12px}
 #ytframe{flex:1;border:0;width:100%;background:#000}
-#yt.mini{left:12px;top:132px;transform:none;width:240px;height:240px}
+#yt.mini{left:12px;top:auto;bottom:190px;transform:none;width:240px;height:240px}
 #yt.mini .ytisi{display:none}
+#mpbar{position:fixed;left:92px;top:86px;z-index:8;display:flex;gap:6px}
+#mpbar button{padding:8px 10px;font-size:12px;background:#101a29e6;color:#fff;border:1px solid #ffffff40}
+#mpbar button.nyala{background:#2fae63}
+#chat{position:fixed;left:12px;top:128px;z-index:9;width:min(300px,80vw);background:#101a29ee;border:1px solid #ffffff30;border-radius:12px;padding:8px}
+#chatlog{height:150px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
+#chatlog b{color:#f4c95d}
+#chatform{display:flex;gap:6px;margin-top:6px}
+#chatform input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid #ffffff35;background:#0b1422;color:#fff;font-size:16px}
+#chatform button{padding:8px;font-size:12px}
 </style>
 </head>
 <body>
@@ -487,6 +496,56 @@ isian.addEventListener('keydown',e=>{if(e.key==='Enter')putar()});
 document.addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.key.toLowerCase()==='y')buka()});
 setInterval(()=>{tombol.style.display=dekat()&&playing()&&kotak.className==='tutup'?'block':'none';q('#ytkecil').textContent=kotak.className==='mini'?'BESARKAN':'KECILKAN'},200)}
 
+// ===== Multiplayer, chat, dan suara =====
+{const q=x=>document.querySelector(x),saya=Math.random().toString(36).slice(2,10),lain=new Map(),sambungan=new Map();
+let kanal=null,mik=null,belum=0,akhir='',waktu=0;
+const nama=()=>(q('#playerName').value.trim()||'CEO').slice(0,18);
+const kirim=(event,payload)=>kanal&&kanal.send({type:'broadcast',event,payload});
+const data=()=>({n:nama(),g:selectedGender,v:!!mik});
+function sosok(p){const g=new THREE.Group(),b=(y,w,h,d,c,x=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,0);g.add(m)};
+const baju=p.g==='Wanita'?0xb0447a:0x2b5c9e;for(const x of [-.14,.14])b(.4,.2,.8,.25,0x222b38,x);b(1.12,.6,.65,.32,baju);b(1.68,.4,.42,.4,0xe8b98f);b(1.93,.46,.14,.44,0x3a2618);
+if(p.g==='Wanita')b(1.68,.5,.44,.14,0x3a2618);
+const l=label(String(p.n||'Pemain').slice(0,18),0,2.45,0);l.scale.set(1.6,.4,1);g.add(l);g.visible=false;scene.add(g);return g}
+function tulis(n,t){const d=document.createElement('div'),b=document.createElement('b');b.textContent=n+': ';d.append(b,String(t).slice(0,200));const log=q('#chatlog');log.append(d);while(log.children.length>60)log.firstChild.remove();log.scrollTop=log.scrollHeight}
+function hitung(){q('#chatbtn').textContent='CHAT (T) · '+(lain.size+1)+' online'+(belum?' · '+belum+' baru':'')}
+function putus(id){const s=sambungan.get(id);if(s){s.pc.close();s.audio.remove();sambungan.delete(id)}}
+function buat(id){putus(id);const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),audio=document.createElement('audio');audio.autoplay=true;q('#suara').append(audio);
+mik.getTracks().forEach(t=>pc.addTrack(t,mik));pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{})};sambungan.set(id,{pc,audio});return pc}
+const lengkap=pc=>new Promise(ok=>{if(pc.iceGatheringState==='complete')return ok();pc.addEventListener('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,2500)});
+async function tawar(id){const pc=buat(id);await pc.setLocalDescription(await pc.createOffer());await lengkap(pc);kirim('rtc',{to:id,from:saya,d:pc.localDescription})}
+async function sinyal({to,from,d}){if(to!==saya||!mik)return;
+try{if(d.type==='offer'){const pc=buat(from);await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());await lengkap(pc);kirim('rtc',{to:from,from:saya,d:pc.localDescription})}
+else await sambungan.get(from)?.pc.setRemoteDescription(d)}catch(e){putus(from)}}
+function sinkron(){const st=kanal.presenceState();
+for(const [id,o] of lain)if(!st[id]){scene.remove(o.g);lain.delete(id);putus(id)}
+for(const id in st){if(id===saya)continue;const p=st[id][st[id].length-1];let o=lain.get(id);
+if(!o){o={g:sosok(p),tuju:null};lain.set(id,o);akhir=''}
+if(!p.v)putus(id);else if(mik&&!sambungan.has(id)&&saya<id)tawar(id);o.v=p.v}
+hitung()}
+function gabung(){if(kanal||!window.akunUser)return;
+kanal=db.channel('energy-city',{config:{presence:{key:saya}}});
+kanal.on('presence',{event:'sync'},sinkron)
+.on('broadcast',{event:'pos'},({payload:p})=>{const o=lain.get(p.id);if(!o)return;if(!o.tuju)o.g.position.set(p.x,p.y,p.z);o.tuju=p;o.g.visible=true})
+.on('broadcast',{event:'chat'},({payload:p})=>{tulis(p.n,p.t);if(q('#chat').hidden){belum++;hitung()}})
+.on('broadcast',{event:'rtc'},({payload})=>sinyal(payload))
+.subscribe(async status=>{if(status==='SUBSCRIBED'){await kanal.track(data());hitung()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')toast('Multiplayer belum tersambung. Periksa internet.')})}
+setInterval(()=>{if(!kanal||!lain.size||q('#start').style.display!=='none')return;
+const c=camera.position,r=v=>Math.round(v*100)/100,p={id:saya,x:r(c.x),y:r(c.y-(sitting?1.35:1.7)),z:r(c.z),a:r(yaw),s:sitting?1:0},k=JSON.stringify(p);
+if(k===akhir&&Date.now()-waktu<2000)return;akhir=k;waktu=Date.now();kirim('pos',p)},200);
+(function gerak(){requestAnimationFrame(gerak);for(const o of lain.values()){const t=o.tuju;if(!t)continue;o.g.position.lerp(new THREE.Vector3(t.x,t.y-(t.s?.35:0),t.z),.2);o.g.rotation.y=t.a+Math.PI}})();
+function bukaChat(){const c=q('#chat');c.hidden=!c.hidden;if(!c.hidden){belum=0;hitung();document.exitPointerLock?.();for(const k in keys)keys[k]=false;lookId=null;q('#chatisi').focus()}else q('#chatisi').blur()}
+q('#chatbtn').onclick=bukaChat;
+q('#chatform').onsubmit=e=>{e.preventDefault();const t=q('#chatisi').value.trim();if(!t||!kanal)return;kirim('chat',{n:nama(),t});tulis(nama(),t);q('#chatisi').value=''};
+for(const e of ['keydown','keyup'])q('#chat').addEventListener(e,x=>{x.stopPropagation();if(e==='keydown'&&x.key==='Escape')bukaChat()});
+document.addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&e.key.toLowerCase()==='t'&&q('#start').style.display==='none'){e.preventDefault();bukaChat()}});
+q('#mikbtn').onclick=async()=>{const b=q('#mikbtn');
+if(mik){mik.getTracks().forEach(t=>t.stop());mik=null;[...sambungan.keys()].forEach(putus)}
+else{try{mik=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Mikrofon tidak bisa dipakai. Izinkan akses di browser.');return}}
+b.textContent=mik?'MIK: NYALA':'MIK: MATI';b.classList.toggle('nyala',!!mik);
+if(kanal){await kanal.track(data());sinkron()}};
+q('#play').addEventListener('click',()=>setTimeout(()=>kanal&&kanal.track(data()),1500));
+addEventListener('akun',gabung);gabung()}
+
 // ===== Karakter permanen =====
 let karakter=null,siap=false,yakin=false;
 const playBtn=document.querySelector('#play'),mulai=playBtn.onclick;
@@ -533,6 +592,9 @@ muat();
  <a href="https://www.youtube.com" target="_blank" rel="noopener">Cari lagu di YouTube ↗</a></div>
  <iframe id="ytframe" title="YouTube" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div>
+<div id="mpbar"><button id="chatbtn">CHAT (T)</button><button id="mikbtn">MIK: MATI</button></div>
+<div id="chat" hidden><div id="chatlog"></div><form id="chatform"><input id="chatisi" maxlength="200" autocomplete="off" placeholder="Tulis pesan"><button>KIRIM</button></form></div>
+<div id="suara"></div>
 <main id="auth">
   <form class="box" id="form">
     <h1 id="judul">Masuk</h1>
