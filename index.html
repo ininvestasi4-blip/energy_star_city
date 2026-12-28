@@ -324,6 +324,10 @@ document.querySelector('#play').addEventListener('click',()=>{document.body.clas
 document.querySelector('#penuh').onclick=miring;
 document.querySelector('#tegak').onclick=()=>document.body.classList.add('tegak');
 if(hp)setTimeout(()=>{const a=document.createElement('div');a.id='aksi';document.body.append(a);
+// Android tidak membuat "click" untuk jari kedua (saat analog ditahan), jadi tombol dijalankan dari touchend.
+for(const w of [a,document.querySelector('#floors'),document.querySelector('#floorsgk')]){let y=0;
+w.addEventListener('touchstart',e=>y=e.changedTouches[0].clientY,{passive:true});
+w.addEventListener('touchend',e=>{const b=e.target.closest('button');if(!b||Math.abs(e.changedTouches[0].clientY-y)>12)return;e.preventDefault();b.click()},{passive:false})}
 for(const q of ['#openweb','#editboard','#lift','#kendara','#ytbtn','#sit'])document.querySelector(q)&&a.append(document.querySelector(q));
 for(const b of [...document.querySelectorAll('body>button')])if(/MELUNCUR|MINUM/.test(b.textContent))a.append(b);
 for(const b of a.children)b.textContent=b.textContent.replace(/ \([A-Z]\)$/,'')},0);}
@@ -341,7 +345,7 @@ document.querySelector('#play').onclick=()=>{playerName=document.querySelector('
 const solids=[];
 const blocked=(x,z)=>solidLantai[level].some(([a,b,c,d])=>x>a-.3&&x<b+.3&&z>c-.3&&z<d+.3);
 const webEl=document.querySelector('#web'),frame=webEl.querySelector('iframe'),openBtn=document.querySelector('#openweb');
-const nearPC=()=>diATM()||diKaryawan()||(level>0&&level<7&&level!==5&&[-3,1,5].some(x=>Math.hypot(camera.position.x-x,camera.position.z+4)<2.4));
+const nearPC=()=>diATM()||diKaryawan()||(level>0&&level<7&&level!==5&&[-3,1,5].some(x=>Math.hypot(camera.position.x-x,camera.position.z+4)<2.4*jauh));
 function openWeb(){if(!nearPC()||document.querySelector('#start').style.display!=='none')return;for(const k in keys)keys[k]=false;lookId=null;document.exitPointerLock?.();
 const atm=diATM(),satu=atm||diKaryawan();document.querySelector('#menupc').hidden=satu;if(satu){document.querySelector(atm?'[data-situs=sistemk]':'[data-situs=energy]').click();if(atm)document.querySelector('#judulweb').textContent='ATM · Sistem K Kapital';return}
 document.querySelector('#pilih').hidden=false;return}
@@ -373,7 +377,7 @@ box(0,10,-12.65,8.2,3.2,.12,0x0b0f15);box(0,10.15,-12.56,7.9,2.9,.04,0x1d5573);l
 for(const y of [0,9]){box(8,y,12.65,2.4,3.2,.18,0xc39a4b);box(8,y,12.53,2,2.95,.08,0x6b747e);box(8,y,12.47,.04,2.95,.04,0x171e28);label('LIFT',8,y+3.9,12.3)}
 const liftBtn=document.querySelector('#lift');
 const playing=()=>document.querySelector('#start').style.display==='none'&&document.querySelector('#web').style.display!=='flex';
-const nearLift=()=>Math.hypot(camera.position.x-8,camera.position.z-11)<2.5||diLiftK();
+const nearLift=()=>Math.hypot(camera.position.x-8,camera.position.z-11)<2.5*jauh||diLiftK();
 const panel=document.querySelector('#floors');
 function useLift(){if(!playing()||!nearLift())return;document.exitPointerLock?.();for(const k in keys)keys[k]=false;const q=diLiftK()?document.querySelector('#floorsgk'):panel;q.style.display=q.style.display==='flex'?'none':'flex'}
 function keLantai(n){level=n;onStairs=false;panel.style.display='none';camera.position.set(8,n*9+1.7,10.5);yaw=Math.atan2(8,10.5);pitch=0;toast('Lantai '+(n+1))}
@@ -412,8 +416,9 @@ const seats=[
 [15.6,10,0,E],[18.4,10,0,W],[17,8.6,0,S],[17,11.4,0,N],
 [-19,10,0,N],[-15,10,0,N],
 [16.2,2.4,0,E],[16.2,3.5,0,E],[16.2,4.6,0,E]];
+const jauh=matchMedia('(pointer:coarse)').matches?1.35:1;
 const dSeat=a=>Math.hypot(camera.position.x-a[0],camera.position.z-a[1]);
-const nearSeat=()=>onStairs?null:seats.filter(a=>a[2]===level&&dSeat(a)<1.8).sort((a,b)=>dSeat(a)-dSeat(b))[0];
+const nearSeat=()=>onStairs?null:seats.filter(a=>a[2]===level&&dSeat(a)<1.8*jauh).sort((a,b)=>dSeat(a)-dSeat(b))[0];
 function toggleSit(){if(!playing()||naik)return;if(sitting){sitting=false;camera.position.x=standAt[0];camera.position.z=standAt[1]}else{const a=nearSeat();if(!a)return;standAt=[camera.position.x,camera.position.z];sitting=true;camera.position.x=a[0];camera.position.z=a[1];yaw=a[3];pitch=0}for(const k in keys)keys[k]=false;sitBtn.textContent=sitting?'BERDIRI (C)':'DUDUK (C)'}
 sitBtn.onclick=toggleSit;
 document.addEventListener('keydown',e=>{if(e.target.id!=='playerName'&&e.key.toLowerCase()==='c')toggleSit()});
@@ -485,8 +490,8 @@ for(const list of solidLantai.slice(1))list.push([-30,30,11.5,14],[-30,30,-14,-1
 // ===== Kota tambahan: gedung karyawan, taman, jalan raya, hiburan =====
 const pcKaryawan=[-10,8].flatMap(z=>[48,55,62,69].map(x=>[x,z])),lantaiKaryawan=[];
 const diATM=()=>level===0&&!onStairs&&!sitting&&[33,35,37].some(x=>Math.hypot(camera.position.x-x,camera.position.z-9)<1.8);
-const diLiftK=()=>Math.hypot(camera.position.x-44,camera.position.z-19)<2.8;
-const diKaryawan=()=>!onStairs&&pcKaryawan.some(([x,z])=>Math.hypot(camera.position.x-x,camera.position.z-z)<2.4);
+const diLiftK=()=>Math.hypot(camera.position.x-44,camera.position.z-19)<2.8*jauh;
+const diKaryawan=()=>!onStairs&&pcKaryawan.some(([x,z])=>Math.hypot(camera.position.x-x,camera.position.z-z)<2.4*jauh);
 {const dinding=(x,z,w,d,h,c)=>{box(x,0,z,w,h,d,c);solids.push([x-w/2,x+w/2,z-d/2,z+d/2])};
 const tulisan=(t,x,y,z,c='#f4c95d')=>label(t,x,y,z,c).scale.set(8,2,1);
 const jalan=(x,z,w,d,c=0xb9b2a4,y=-.36)=>box(x,y,z,w,.34,d,c);
@@ -663,7 +668,7 @@ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const right=new
 {const d=Math.hypot(camera.position.x,camera.position.z);if(d>150){camera.position.x*=150/d;camera.position.z*=150/d}};;if(onStairs){const z=camera.position.z;feet=dasar*9+THREE.MathUtils.clamp((4-z)*.9,0,9);level=feet>dasar*9+4.5?dasar+1:dasar;if(z>4||z<-6)onStairs=false}else feet=level*9;
 camera.position.y=feet+(sitting?1.35:1.7);kolam.update();
 camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
-sitBtn.style.display=playing()&&!naik&&(sitting||nearSeat())?'block':'none';liftBtn.textContent='LIFT: PILIH LANTAI (L)';if(!nearLift())panel.style.display=document.querySelector('#floorsgk').style.display='none';for(const [L,a] of lantaiKaryawan){const v=camera.position.x<40||Math.abs(L-level)<2;for(const m of a)m.visible=v}for(const [L,a] of isi){const v=camera.position.x>30||Math.abs(L-level)<2;for(const m of a)m.visible=v}liftBtn.style.display=nearLift()&&playing()?'block':'none';editBtn.style.display=nearBoard()&&Math.cos(yaw)<0&&document.querySelector('#start').style.display==='none'?'block':'none';openBtn.style.display=nearPC()&&webEl.style.display!=='flex'&&document.querySelector('#start').style.display==='none'?'block':'none';const px=camera.position.x,pz=camera.position.z,dalam=(Math.abs(px)<9&&Math.abs(pz)<13)||(px>0&&px<21&&pz>0&&pz<13),sky=dalam?skyIn:skyDay;scene.fog.near=dalam?34:90;scene.fog.far=dalam?62:220;scene.background=sky;scene.fog.color.copy(sky);renderer.render(scene,camera)}
+sitBtn.style.display=playing()&&!naik&&(sitting||nearSeat())?'block':'none';if(!nearLift())panel.style.display=document.querySelector('#floorsgk').style.display='none';for(const [L,a] of lantaiKaryawan){const v=camera.position.x<40||Math.abs(L-level)<2;for(const m of a)m.visible=v}for(const [L,a] of isi){const v=camera.position.x>30||Math.abs(L-level)<2;for(const m of a)m.visible=v}liftBtn.style.display=nearLift()&&playing()?'block':'none';editBtn.style.display=nearBoard()&&Math.cos(yaw)<0&&document.querySelector('#start').style.display==='none'?'block':'none';openBtn.style.display=nearPC()&&webEl.style.display!=='flex'&&document.querySelector('#start').style.display==='none'?'block':'none';const px=camera.position.x,pz=camera.position.z,dalam=(Math.abs(px)<9&&Math.abs(pz)<13)||(px>0&&px<21&&pz>0&&pz<13),sky=dalam?skyIn:skyDay;scene.fog.near=dalam?34:90;scene.fog.far=dalam?62:220;scene.background=sky;scene.fog.color.copy(sky);renderer.render(scene,camera)}
 requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 
 // ===== Ruang penyambutan di lantai dasar =====
