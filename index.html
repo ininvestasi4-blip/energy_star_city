@@ -179,6 +179,7 @@ body.main:not(.tegak) #putar{display:flex;position:fixed;inset:0;z-index:40;flex
 #side p{display:none}
 #side .stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:0}
 </style>
+<style>body:not(.bidik) #crosshair{display:none}</style>
 </head>
 <body>
 <div id="game"></div><div id="crosshair"></div>
@@ -404,11 +405,18 @@ function toast(t){const e=document.querySelector('#toast');e.textContent=t;e.sty
 function interact(){toast(level===5?'Ini ruang meeting. PC ada di lantai lain.':'Dekati PC lalu tekan BUKA WEB.')}
 document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});
 document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(max-width:700px),(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.()});
-document.addEventListener('pointerlockchange',()=>locked=document.pointerLockElement===renderer.domElement);
+renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(max-width:700px),(pointer:coarse)').matches)void 0});
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===renderer.domElement;document.body.classList.toggle('bidik',locked)});
 document.addEventListener('mousemove',e=>{if(locked){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.35,Math.min(1.35,pitch))}});
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true});b.addEventListener('touchend',e=>{e.preventDefault();keys[k]=false})});
 document.querySelector('#interact').onclick=interact;
+{let awal=null;const k=renderer.domElement;
+k.addEventListener('mousedown',e=>awal=[e.clientX,e.clientY]);
+k.addEventListener('click',e=>{if(matchMedia('(pointer:coarse)').matches||e.button)return;
+if(document.pointerLockElement){const b=[...document.querySelectorAll('#aksi button')].find(b=>b.offsetParent&&/openweb|lift|sit/.test(b.id));b&&b.click()}
+else if(awal&&Math.hypot(e.clientX-awal[0],e.clientY-awal[1])<6)k.requestPointerLock?.()});}
+{let seret=null;renderer.domElement.addEventListener('mousedown',e=>seret=[e.clientX,e.clientY]);addEventListener('mouseup',()=>seret=null);
+addEventListener('mousemove',e=>{if(!seret||!e.buttons||document.pointerLockElement)return;yaw-=(e.clientX-seret[0])*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-(e.clientY-seret[1])*.005));seret=[e.clientX,e.clientY]})}
 // ===== Kontrol Android: analog, geser layar, layar mendatar =====
 {const el=document.querySelector('#analog'),knob=el.querySelector('i');let id=null;
 const atur=(x,y)=>{knob.style.transform=`translate(${x*42}px,${y*42}px)`;const aktif=Math.hypot(x,y)>.15;
@@ -443,8 +451,7 @@ document.querySelectorAll('.character').forEach(btn=>btn.addEventListener('click
 const panduan=document.createElement('div');panduan.id='panduan';panduan.hidden=true;
 panduan.innerHTML=`<div><h2>⚙ Pengaturan · Cara Main</h2>
 <h3>📱 Android</h3>Gerak: geser analog kiri bawah<br>Lihat sekitar: geser layar<br>Duduk, lift, buka web: dekati tempatnya, lalu ketuk tombol yang muncul di kanan bawah<br>Layar penuh: tombol ⛶
-<h3>💻 PC / Laptop</h3>Gerak: W A S D<br>Lihat sekitar: klik layar, lalu gerakkan mouse<br>Duduk: C · Lift: L · Buka web: F<br>Chat: T · YouTube: Y<br>Mau klik tombol dengan mouse: tekan Esc dulu
-<h3>🔔 Pengingat</h3>Tombol duduk, lift, dan web hanya muncul kalau karakter sudah dekat kursi, lift, atau PC.
+<h3>💻 PC / Laptop</h3>Gerak: W A S D<br>Membidik: klik layar sekali, crosshair muncul dan mengikuti gerakan mouse. Klik lagi di dekat kursi, lift, atau PC untuk memakainya. Tekan Esc untuk melepas<br>Duduk: C · Lift: L · Buka web: F<br>Chat: T · YouTube: Y<br>Tombol Duduk, Lift, dan Buka Web juga bisa langsung diklik<h3>🔔 Pengingat</h3>Tombol duduk, lift, dan web hanya muncul kalau karakter sudah dekat kursi, lift, atau PC.
 <button type="button">TUTUP</button></div>`;
 document.body.append(panduan);
 panduan.querySelector('button').onclick=()=>panduan.hidden=true;
@@ -452,7 +459,7 @@ const bukaPanduan=()=>{for(const k in keys)keys[k]=false;document.exitPointerLoc
 document.querySelector('#settings').onclick=bukaPanduan;
 {const t=document.createElement('button');t.type='button';t.textContent='⚙ CARA MAIN';t.onclick=bukaPanduan;document.querySelector('#mpbar').append(t)}
 document.querySelector('#info').onclick=()=>toast('Energy Star City — Business Simulator. Published by Business City. Version 3.1.');
-document.querySelector('#play').onclick=()=>{playerName=document.querySelector('#playerName').value.trim()||'CEO';document.querySelector('#start').style.display='none';if(!matchMedia('(max-width:700px),(pointer:coarse)').matches)renderer.domElement.requestPointerLock?.();toast('Selamat datang, '+playerName+'! Karakter: '+selectedGender+'. Selamat bekerja di kantor virtual.')}
+document.querySelector('#play').onclick=()=>{playerName=document.querySelector('#playerName').value.trim()||'CEO';document.querySelector('#start').style.display='none';if(!matchMedia('(max-width:700px),(pointer:coarse)').matches)void 0;toast('Selamat datang, '+playerName+'! Karakter: '+selectedGender+'. Selamat bekerja di kantor virtual.')}
 const solids=[];
 const blocked=(x,z)=>solidLantai[level].some(([a,b,c,d])=>x>a-.3&&x<b+.3&&z>c-.3&&z<d+.3);
 const webEl=document.querySelector('#web'),frame=webEl.querySelector('iframe'),openBtn=document.querySelector('#openweb');
@@ -460,9 +467,15 @@ const nearPC=()=>diATM()||diKaryawan()||(level>0&&level<7&&level!==5&&[-3,1,5].s
 function openWeb(){if(!nearPC()||document.querySelector('#start').style.display!=='none')return;for(const k in keys)keys[k]=false;lookId=null;document.exitPointerLock?.();
 const atm=diATM(),satu=atm||diKaryawan();
 if(!satu&&level===3){const f=document.querySelector('#web iframe');document.querySelector('#menupc').hidden=false;f.dataset.situs='sheet';f.srcdoc=document.querySelector('#websheet').innerHTML;document.querySelector('#judulweb').textContent='PC · Spreadsheet Keuangan';webEl.style.display='flex';return}
+if(!satu&&level===2){const f=document.querySelector('#web iframe');document.querySelector('#menupc').hidden=true;
+const [,nama,url]=[...PC_JUAL].sort((a,b)=>Math.abs(camera.position.x-a[0])-Math.abs(camera.position.x-b[0]))[0];f.dataset.situs=nama;
+f.srcdoc='<meta charset="utf-8"><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1422;color:#fff;font:16px Arial;text-align:center"><h1 style="margin:0">'+nama+'</h1><p style="margin:0">Pilih yang mau dibuka</p><a href="'+url+'" '+(nama.startsWith('MetaTrader')?'':'target="_blank" rel="noopener"')+' style="width:260px;box-sizing:border-box;background:#f4c95d;color:#111;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">BUKA '+nama.toUpperCase()+'</a><a href="https://id.investing.com" target="_blank" rel="noopener" style="width:260px;box-sizing:border-box;background:#2a9d8f;color:#fff;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">ANALISIS · INVESTING.COM</a></body>';
+document.querySelector('#judulweb').textContent='PC · '+nama;webEl.style.display='flex';return}
 document.querySelector('#menupc').hidden=satu;if(satu){document.querySelector(atm?'[data-situs=sistemk]':'[data-situs=energy]').click();if(atm)document.querySelector('#judulweb').textContent='ATM · Sistem K Kapital';return}
 document.querySelector('#pilih').hidden=false;return}
 openBtn.onclick=openWeb;
+const PC_JUAL=[[-3,'MQL5','https://www.mql5.com'],[1,'MetaTrader 5','https://web.metatrader.app/terminal'],[5,'MetaTrader 4','https://metatraderweb.app/trade?startup_version=4&servers=ValetaxIntl-Live1,ValetaxIntl-Live4,ValetaxIntl-Live6,ValetaxIntl-Demo&save_password=off']];
+for(const [x,nama] of PC_JUAL)label(nama,x,2*9+2.6,-4.5,'#f4c95d').scale.set(2.4,.6,1);
 document.querySelector('#closeweb').onclick=()=>webEl.style.display='none';
 document.addEventListener('keydown',e=>{if(e.target.id==='playerName')return;if(e.key.toLowerCase()==='f')openWeb();if(e.key==='Escape')webEl.style.display='none'});
 // Papan LCD pengumuman di celah dinding depan.
