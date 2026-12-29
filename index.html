@@ -471,7 +471,7 @@ if(!satu&&level===2){const f=document.querySelector('#web iframe');document.quer
 const [,nama,url]=[...PC_JUAL].sort((a,b)=>Math.abs(camera.position.x-a[0])-Math.abs(camera.position.x-b[0]))[0];f.dataset.situs=nama;
 f.srcdoc='<meta charset="utf-8"><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1422;color:#fff;font:16px Arial;text-align:center"><h1 style="margin:0">'+nama+'</h1><p style="margin:0">Pilih yang mau dibuka</p><a href="'+url+'" '+(nama.startsWith('MetaTrader')?'':'target="_blank" rel="noopener"')+' style="width:260px;box-sizing:border-box;background:#f4c95d;color:#111;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">BUKA '+nama.toUpperCase()+'</a><a href="https://id.investing.com" target="_blank" rel="noopener" style="width:260px;box-sizing:border-box;background:#2a9d8f;color:#fff;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">ANALISIS · INVESTING.COM</a></body>';
 document.querySelector('#judulweb').textContent='PC · '+nama;webEl.style.display='flex';return}
-document.querySelector('#menupc').hidden=satu;if(satu){document.querySelector(atm?'[data-situs=sistemk]':'[data-situs=energy]').click();if(atm)document.querySelector('#judulweb').textContent='ATM · Sistem K Kapital';return}
+document.querySelector('#menupc').hidden=satu;if(satu){document.querySelector(atm?'[data-situs=sistemk]':'[data-situs=energy]').click();if(atm)document.querySelector('#judulweb').textContent='Penarikan Saldo · Sistem K Kapital';return}
 document.querySelector('#pilih').hidden=false;return}
 openBtn.onclick=openWeb;
 const PC_JUAL=[[-3,'MQL5','https://www.mql5.com'],[1,'MetaTrader 5','https://web.metatrader.app/terminal'],[5,'MetaTrader 4','https://metatraderweb.app/trade?startup_version=4&servers=ValetaxIntl-Live1,ValetaxIntl-Live4,ValetaxIntl-Live6,ValetaxIntl-Demo&save_password=off']];
@@ -781,7 +781,7 @@ if((!hijau&&di>-9&&di<-7)||lalu.some(o=>o!==g&&ada(o.position))||milik.some(o=>a
 p.x+=a*12*dt;if(p.x*a>160)p.x=-160*a}})();}
 // ===== Gerai ATM =====
 {box(35,-.36,8.5,8,.34,6,0x6b747e);const d=(x,z,w,p,c)=>{box(x,0,z,w,3.6,p,c);solids.push([x-w/2,x+w/2,z-p/2,z+p/2])};
-d(35,11.4,8,.3,0x1f6b45);for(const x of [31.1,38.9])d(x,8.8,.2,5.5,0x1f6b45);box(35,3.6,8.8,8.4,.25,5.8,0x171e28);label('ATM PENARIKAN',35,4.6,6,'#f4c95d').scale.set(6,1.5,1);
+d(35,11.4,8,.3,0x1f6b45);for(const x of [31.1,38.9])d(x,8.8,.2,5.5,0x1f6b45);box(35,3.6,8.8,8.4,.25,5.8,0x171e28);label('PENARIKAN SALDO',35,4.6,6,'#f4c95d').scale.set(6,1.5,1);
 for(const x of [33,35,37]){d(x,10.5,1.2,.9,0x2463d1);box(x,1.45,10.02,.8,.55,.06,0x9fd8f5);box(x,1.05,9.9,.75,.08,.3,0xdfe6ea);box(x,.75,10.02,.45,.08,.06,0x0d1620);label('ATM',x,2.5,9.9).scale.set(1.2,.4,1)}}
 camera.far=320;camera.updateProjectionMatrix();
 // Mode grafik ringan: tanpa bayangan, tanpa lampu titik, material sederhana.
