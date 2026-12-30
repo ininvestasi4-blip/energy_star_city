@@ -457,7 +457,7 @@ document.body.append(panduan);
 panduan.querySelector('button').onclick=()=>panduan.hidden=true;
 const bukaPanduan=()=>{for(const k in keys)keys[k]=false;document.exitPointerLock?.();panduan.hidden=false};
 document.querySelector('#settings').onclick=bukaPanduan;
-{const t=document.createElement('button');t.type='button';t.textContent='⚙ CARA MAIN';t.onclick=bukaPanduan;document.querySelector('#mpbar').append(t)}
+{const t=document.createElement('button');t.type='button';t.textContent='⚙';t.title='Cara main';t.setAttribute('aria-label','Cara main');t.style.fontSize='22px';t.onclick=bukaPanduan;document.querySelector('#mpbar').append(t)}
 document.querySelector('#info').onclick=()=>toast('Energy Star City — Business Simulator. Published by Business City. Version 3.1.');
 document.querySelector('#play').onclick=()=>{playerName=document.querySelector('#playerName').value.trim()||'CEO';document.querySelector('#start').style.display='none';if(!matchMedia('(max-width:700px),(pointer:coarse)').matches)void 0;toast('Selamat datang, '+playerName+'! Karakter: '+selectedGender+'. Selamat bekerja di kantor virtual.')}
 const solids=[];
@@ -1045,7 +1045,9 @@ const ctx=c.getContext('2d');let besar=false;
 const ukur=()=>{const n=besar?Math.min(innerWidth,innerHeight)-24:130;c.width=c.height=n;c.style.cssText='position:fixed;z-index:'+(besar?20:7)+';border:2px solid #f4c95d;border-radius:12px;background:#12233a;touch-action:none;'+(besar?'left:50%;top:50%;transform:translate(-50%,-50%)':'right:12px;top:70px')};
 const buka=()=>{besar=!besar;ukur()};c.addEventListener('pointerup',buka);addEventListener('resize',ukur);
 document.addEventListener('keydown',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName)&&e.key.toLowerCase()==='m'&&playing())buka()});ukur();
-setInterval(()=>{c.hidden=!playing();if(c.hidden)return;const n=c.width,p=camera.position,px=besar?0:p.x,pz=besar?0:p.z,k=n/2/(besar?R+15:110),X=x=>n/2+(x-px)*k,Z=z=>n/2+(z-pz)*k;
+// Peta disembunyikan di dalam gedung: gedung utama, gedung karyawan, karaoke.
+const diDalam=()=>{const x=camera.position.x,z=camera.position.z;return(Math.abs(x)<9&&Math.abs(z)<13)||(x>0&&x<21&&z>0&&z<13)||(x>40&&x<80&&Math.abs(z)<20)||(Math.abs(x-44)<10&&z>55&&z<71)};
+setInterval(()=>{c.hidden=!playing()||diDalam();if(c.hidden)return;const n=c.width,p=camera.position,px=besar?0:p.x,pz=besar?0:p.z,k=n/2/(besar?R+15:110),X=x=>n/2+(x-px)*k,Z=z=>n/2+(z-pz)*k;
 ctx.clearRect(0,0,n,n);ctx.fillStyle='#57984c';ctx.beginPath();ctx.arc(X(0),Z(0),R*k,0,7);ctx.fill();
 ctx.strokeStyle='#555b63';ctx.lineWidth=Math.max(2,10*k);ctx.beginPath();ctx.moveTo(X(0),Z(-R));ctx.lineTo(X(0),Z(-170));ctx.moveTo(X(0),Z(170));ctx.lineTo(X(0),Z(R));ctx.moveTo(X(-R),Z(0));ctx.lineTo(X(-170),Z(0));ctx.moveTo(X(170),Z(0));ctx.lineTo(X(R),Z(0));ctx.moveTo(X(400),Z(0));ctx.arc(X(0),Z(0),400*k,0,7);ctx.stroke();
 ctx.beginPath();ctx.arc(X(0),Z(0),170*k,0,7);ctx.moveTo(X(-170),Z(48));ctx.lineTo(X(170),Z(48));ctx.stroke();
