@@ -499,7 +499,39 @@ for(const z of [-6,4]){const l=new THREE.PointLight(0xffe6c1,35,18,1.7);l.positi
 const m0=scene.children.length;box(0,9.78,0,3.2,.16,8,0x62452f);for(const z of [-2.8,2.8])box(0,9,z,1.6,.78,.3,0x343c46);
 const upSolids=[[-1.6,1.6,-4,4]];
 for(const side of [-1,1])for(const z of [-3,-1,1,3]){const x=side*2.3;box(x,9,z,.15,.43,.15,0x252d37);box(x,9.43,z,.85,.16,.85,0x242d3a);box(x+side*.37,9.59,z,.18,.95,.85,0x303c4b);upSolids.push([x-.46,x+.46,z-.43,z+.43])}
-box(0,10,-12.65,8.2,3.2,.12,0x0b0f15);box(0,10.15,-12.56,7.9,2.9,.04,0x1d5573);label('RUANG MEETING',0,11.6,-12.4,'#f4c95d');const m1=scene.children.length;
+box(0,10,-12.65,8.2,3.2,.12,0x0b0f15);box(0,10.15,-12.56,7.9,2.9,.04,0x1d5573);// LCD ruang meeting: Liquidity K Kapital terlihat semua pemain, hanya admin yang menampilkan.
+const SK_URL='https://fsufpzoulvaojyxpbtax.supabase.co',SK_KEY='sb_publishable_g24LYbdEHXAs65M31r6RIA_XU4DexgV';
+const liqTex=gambar(1024,376,()=>{});bidang(liqTex,7.9,2.9,0,11.6,-12.52);
+let liqNilai=null,liqTampil=false,liqAnim=0,liqAdmin=false,kdb=null;
+function gambarLiq(t=1){const g=liqTex.image.getContext('2d');g.fillStyle='#0b1f36';g.fillRect(0,0,1024,376);g.textAlign='center';
+if(!liqTampil){g.fillStyle='#f4c95d';g.font='bold 70px Arial';g.fillText('SISTEM K KAPITAL',512,210);liqTex.needsUpdate=true;return}
+const atas=376-t*190;g.fillStyle='#14648c';g.beginPath();g.moveTo(0,376);for(let x=0;x<=1024;x+=16)g.lineTo(x,atas+Math.sin(x/70+t*12)*10);g.lineTo(1024,376);g.fill();
+g.fillStyle='#f4c95d';g.font='bold 54px Arial';g.fillText('LIQUIDITY · K KAPITAL',512,95);g.fillRect(212,125,600,4);
+const n=Number(liqNilai)*t;g.fillStyle='#fff';g.font='bold 130px Arial';g.fillText((n<0?'-':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID'),512,270,960);liqTex.needsUpdate=true}
+function animasiLiq(){cancelAnimationFrame(liqAnim);const mulai=performance.now();const maju=w=>{const t=Math.max(0,Math.min(1,(w-mulai)/1600));gambarLiq(1-(1-t)**3);if(t<1)liqAnim=requestAnimationFrame(maju)};liqAnim=requestAnimationFrame(maju)}
+const liqBtn=document.createElement('button');liqBtn.type='button';liqBtn.style.cssText='position:fixed;z-index:6;left:50%;top:68%;transform:translateX(-50%);display:none';document.body.append(liqBtn);
+const teksLiq=()=>liqBtn.textContent=(liqTampil?'SEMBUNYIKAN':'SHOW')+' LIQUIDITY'+(matchMedia('(pointer:coarse)').matches?'':' (J)');teksLiq();
+const bolehLiq=()=>liqAdmin&&level===5&&document.querySelector('#start').style.display==='none'&&document.querySelector('#web').style.display!=='flex';
+function terapkanLiq(tampil,nilai){const berubah=tampil!==liqTampil,beda=nilai!==liqNilai;liqTampil=tampil;liqNilai=nilai;teksLiq();
+if(berubah&&tampil)animasiLiq();else if(berubah||beda){cancelAnimationFrame(liqAnim);gambarLiq()}}
+// Dibaca semua pemain tanpa perlu login Sistem K.
+async function bacaLiq(){try{const r=await fetch(SK_URL+'/rest/v1/k_layar?id=eq.1&select=tampil,nilai',{headers:{apikey:SK_KEY},cache:'no-store'});if(!r.ok)return;const [d]=await r.json();if(d)terapkanLiq(!!d.tampil,d.nilai===null?null:Number(d.nilai))}catch(e){}}
+async function cekAdmin(){if(!kdb)return;try{const {data:{session}}=await kdb.auth.getSession();if(!session){liqAdmin=false;return}
+const {data}=await kdb.from('profiles').select('role,is_active').eq('id',session.user.id).single();liqAdmin=!!data&&data.role==='admin'&&data.is_active}catch(e){liqAdmin=false}}
+async function hitungLiq(){const r=await kdb.rpc('get_capital_summary');if(!r.error){const d=Array.isArray(r.data)?r.data[0]:r.data;if(d)return Number(d.liquidity)}
+const t=await kdb.from('capital_transactions').select('amount,transaction_type').eq('status','completed').limit(1000);if(t.error)throw t.error;
+return t.data.reduce((a,x)=>a+(x.transaction_type==='in'?1:x.transaction_type==='out'?-1:0)*Number(x.amount),0)}
+async function simpanLiq(tampil){const nilai=tampil?await hitungLiq():null;
+const {data,error}=await kdb.from('k_layar').update({tampil,nilai,updated_at:new Date().toISOString()}).eq('id',1).select();
+if(error||!data.length)throw new Error(error?error.message:'ditolak');terapkanLiq(tampil,nilai)}
+async function tombolLiq(){if(!bolehLiq()||liqBtn.disabled)return;liqBtn.disabled=true;try{await simpanLiq(!liqTampil)}catch(e){toast('Layar gagal diubah. Cek login admin dan SQL k_layar di Supabase.')}liqBtn.disabled=false}
+liqBtn.onclick=tombolLiq;document.addEventListener('keydown',e=>{if(!e.target.matches('input,textarea')&&e.key.toLowerCase()==='j')tombolLiq()});
+addEventListener('load',()=>{if(window.supabase)kdb=window.supabase.createClient(SK_URL,SK_KEY);cekAdmin()});
+setTimeout(()=>document.querySelector('#aksi')?.append(liqBtn),0);
+setInterval(()=>liqBtn.style.display=bolehLiq()?'block':'none',300);
+let liqDetak=0;gambarLiq();bacaLiq();
+setInterval(async()=>{await bacaLiq();if(++liqDetak%3)return;await cekAdmin();if(liqAdmin&&liqTampil)simpanLiq(true).catch(()=>{})},5000);
+const m1=scene.children.length;
 for(const y of [0,9]){box(8,y,12.65,2.4,3.2,.18,0xc39a4b);box(8,y,12.53,2,2.95,.08,0x6b747e);box(8,y,12.47,.04,2.95,.04,0x171e28);label('LIFT',8,y+3.9,12.3)}
 const liftBtn=document.querySelector('#lift');
 const playing=()=>document.querySelector('#start').style.display==='none'&&document.querySelector('#web').style.display!=='flex';
