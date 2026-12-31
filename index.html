@@ -471,16 +471,16 @@ document.querySelector('#play').onclick=()=>{playerName=document.querySelector('
 const solids=[];
 const blocked=(x,z)=>solidLantai[level].some(([a,b,c,d])=>x>a-.3&&x<b+.3&&z>c-.3&&z<d+.3);
 const webEl=document.querySelector('#web'),frame=webEl.querySelector('iframe'),openBtn=document.querySelector('#openweb');
-const nearPC=()=>diATM()||diKaryawan()||(level>0&&level<7&&level!==5&&(level===6?[1]:[-3,1,5]).some(x=>Math.hypot(camera.position.x-x,camera.position.z+4)<2.4*jauh));
+const nearPC=()=>diKaryawan()||(level>0&&level<7&&level!==5&&(level===6?[1]:[-3,1,5]).some(x=>Math.hypot(camera.position.x-x,camera.position.z+4)<2.4*jauh));
 function openWeb(){if(!nearPC()||document.querySelector('#start').style.display!=='none')return;for(const k in keys)keys[k]=false;lookId=null;document.exitPointerLock?.();
-const atm=diATM(),satu=atm||diKaryawan();
+const satu=diKaryawan(),situs=window.adminEnergy?'sistemk':'energy';
 if(!satu&&level===3){const f=document.querySelector('#web iframe');document.querySelector('#menupc').hidden=false;f.dataset.situs='sheet';f.srcdoc=document.querySelector('#websheet').innerHTML;document.querySelector('#judulweb').textContent='PC · Spreadsheet Keuangan';webEl.style.display='flex';return}
 if(!satu&&level===2){const f=document.querySelector('#web iframe');document.querySelector('#menupc').hidden=true;
 const [,nama,url]=[...PC_JUAL].sort((a,b)=>Math.abs(camera.position.x-a[0])-Math.abs(camera.position.x-b[0]))[0];f.dataset.situs=nama;
 f.srcdoc='<meta charset="utf-8"><body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1422;color:#fff;font:16px Arial;text-align:center"><h1 style="margin:0">'+nama+'</h1><p style="margin:0">Pilih yang mau dibuka</p><a href="'+url+'" '+(nama.startsWith('MetaTrader')?'':'target="_blank" rel="noopener"')+' style="width:260px;box-sizing:border-box;background:#f4c95d;color:#111;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">BUKA '+nama.toUpperCase()+'</a><a href="https://id.investing.com" target="_blank" rel="noopener" style="width:260px;box-sizing:border-box;background:#2a9d8f;color:#fff;padding:16px;border-radius:10px;font-weight:bold;text-decoration:none">ANALISIS · INVESTING.COM</a></body>';
 document.querySelector('#judulweb').textContent='PC · '+nama;webEl.style.display='flex';return}
-document.querySelector('#menupc').hidden=satu;if(satu){document.querySelector(atm?'[data-situs=sistemk]':'[data-situs=energy]').click();if(atm)document.querySelector('#judulweb').textContent='Penarikan Saldo · Sistem K Kapital';return}
-document.querySelector('#pilih').hidden=false;return}
+document.querySelector('#menupc').hidden=true;
+document.querySelector('[data-situs='+situs+']').click()}
 openBtn.onclick=openWeb;
 const PC_JUAL=[[-3,'MQL5','https://www.mql5.com'],[1,'MetaTrader 5','https://web.metatrader.app/terminal'],[5,'MetaTrader 4','https://metatraderweb.app/trade?startup_version=4&servers=ValetaxIntl-Live1,ValetaxIntl-Live4,ValetaxIntl-Live6,ValetaxIntl-Demo&save_password=off']];
 for(const [x,nama] of PC_JUAL)label(nama,x,2*9+2.6,-4.5,'#f4c95d').scale.set(2.4,.6,1);
@@ -704,7 +704,6 @@ for(const x of [-3.3,-.3,2.7])rak(x,6.4,0); // dinding depan ruangan
 for(const z of [-10,-7,-4,-1,2])rak(-10.7,z,Math.PI/2); // dinding barat
 padat.push([-4.7,4.1,6,6.75]);}
 label('TANGGUH · GIGIH · PANTANG MENYERAH',1,y+6.3,-12.4,'#f6e7d8').scale.set(11,1.3,1);
-bata(-7.675,y+4.1,-6.4,2.57,4.3,.3,W);bata(-9.4,y,-6.4,.9,8.4,.3,W);bata(-5.73,y,-6.4,1.3,8.4,.3,W);padat.push([-9.85,-8.75,-6.55,-6.25],[-6.6,-5.1,-6.55,-6.25]);
 {const panelLiq=[-10.6,3.7].map(z=>{const c=document.createElement('canvas');c.width=256;c.height=640;const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;
 const m=new THREE.Mesh(new THREE.PlaneGeometry(2.3,5.75),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));m.position.set(10.55,y+3.7,z);m.rotation.y=-Math.PI/2;scene.add(m);return{g:c.getContext('2d'),tx}});
 let lalu=0;(function liq(w){requestAnimationFrame(liq);if(level!==6||(w||0)-lalu<60)return;lalu=w||0;const t=lalu/1000;
@@ -744,7 +743,6 @@ geser+=((lepas?2.5:0)-geser)*.25;pintu.position.x=6-geser;gagang.position.x=6.9-
 tombol.style.display=di&&!dalam&&!terbuka&&jarak<3.5&&playing()?'block':'none'},50)}
 // ===== Kota tambahan: gedung karyawan, taman, jalan raya, hiburan =====
 const pcKaryawan=[-10,8].flatMap(z=>[48,55,62,69].map(x=>[x,z])),lantaiKaryawan=[];
-const diATM=()=>level===0&&!onStairs&&!sitting&&[33,35,37].some(x=>Math.hypot(camera.position.x-x,camera.position.z-9)<1.8);
 const diLiftK=()=>Math.hypot(camera.position.x-44,camera.position.z-19)<2.8*jauh;
 const diKaryawan=()=>!onStairs&&pcKaryawan.some(([x,z])=>Math.hypot(camera.position.x-x,camera.position.z-z)<2.4*jauh);
 {const dinding=(x,z,w,d,h,c)=>{box(x,0,z,w,h,d,c);solids.push([x-w/2,x+w/2,z-d/2,z+d/2])};
@@ -802,6 +800,8 @@ g.fillStyle='#ffffff';g.font='bold 46px Arial';g.fillText('GEDUNG KARYAWAN · LA
 g.fillStyle='#7be3ff';g.font='38px Arial';g.fillText(d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+d.toLocaleTimeString('id-ID'),512,224);tex.needsUpdate=true};
 gambar();setInterval(()=>{if(Math.abs(L-level)<2)gambar()},1000);
 const layar=new THREE.Mesh(new THREE.PlaneGeometry(18.4,5.2),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));layar.position.set(62,y+4.5,19.65);layar.rotation.y=Math.PI;scene.add(layar)}
+box(60,y+.6,-19.75,9.4,3.6,.08,0x0a0d12);
+{const m=new THREE.Mesh(new THREE.PlaneGeometry(9,3.3),new THREE.MeshBasicMaterial({map:liqTex,toneMapped:false}));m.position.set(60,y+2.4,-19.68);scene.add(m)}
 label('LANTAI '+(L+1),60,y+5,-19.5).scale.set(6,1.5,1);lantaiKaryawan.push([L,scene.children.slice(awal)])}
 // resepsionis lantai 1
 box(47,0,0,1,1.1,5,0x1f6b45);box(47,1.1,0,1.2,.1,5.3,0xc39a4b);solids.push([46.4,48.9,-2.7,2.7]);
@@ -938,10 +938,18 @@ for(const g of lalu){const a=g.arah,p=g.position,di=p.x*a;
 const ada=o=>{const j=(o.x-p.x)*a;return j>0&&j<7&&Math.abs(o.z-p.z)<2.2};
 if((!hijau&&di>-9&&di<-7)||lalu.some(o=>o!==g&&ada(o.position))||milik.some(o=>ada(o.position))||(level===0&&!naik&&ada(camera.position)))continue;
 p.x+=a*12*dt;if(p.x*a>160)p.x=-160*a}})();}
-// ===== Gerai ATM =====
-{box(35,-.36,8.5,8,.34,6,0x6b747e);const d=(x,z,w,p,c)=>{box(x,0,z,w,3.6,p,c);solids.push([x-w/2,x+w/2,z-p/2,z+p/2])};
-d(35,11.4,8,.3,0x1f6b45);for(const x of [31.1,38.9])d(x,8.8,.2,5.5,0x1f6b45);box(35,3.6,8.8,8.4,.25,5.8,0x171e28);label('PENARIKAN SALDO',35,4.6,6,'#f4c95d').scale.set(6,1.5,1);
-for(const x of [33,35,37]){d(x,10.5,1.2,.9,0x2463d1);box(x,1.45,10.02,.8,.55,.06,0x9fd8f5);box(x,1.05,9.9,.75,.08,.3,0xdfe6ea);box(x,.75,10.02,.45,.08,.06,0x0d1620);label('ATM',x,2.5,9.9).scale.set(1.2,.4,1)}}
+// ===== Pintu kaca otomatis =====
+{const kaca=new THREE.MeshBasicMaterial({color:0x9fe3f5,transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide}),bingkai=new THREE.MeshBasicMaterial({color:0xc39a4b});
+const pintuKaca=(x,z,lebar,tinggi,sumbuX,tetap)=>{const daun=[-1,1].map(s=>{const g=new THREE.Group(),w=lebar/2;
+const b=(px,py,bw,bh,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(sumbuX?bw:.08,bh,sumbuX?.08:bw),m);o.position.set(sumbuX?px:0,py,sumbuX?0:px);g.add(o)};
+b(0,tinggi/2,w,tinggi,kaca);for(const py of [.05,tinggi-.05])b(0,py,w,.1,bingkai);for(const px of [-w/2+.05,w/2-.05])b(px,tinggi/2,.1,tinggi,bingkai);
+g.position.set(x,0,z);scene.add(g);return{g,s,w}});
+let buka=0;(function gerak(){requestAnimationFrame(gerak);const p=camera.position,dekat=!tetap&&p.y<4&&Math.abs(sumbuX?p.x-x:p.z-z)<lebar/2&&Math.abs(sumbuX?p.z-z:p.x-x)<2.6;buka+=((dekat?1:0)-buka)*.12;
+for(const {g,s,w} of daun){const geser=s*(w/2+buka*w*.95);g.position.x=x+(sumbuX?geser:0);g.position.z=z+(sumbuX?0:geser)}})()};
+pintuKaca(0,13.3,12,5.6,true,true); // kaca depan HQ, tetap tertutup
+for(const x of [-11,11])pintuKaca(x,7,3.2,3.45,false); // pintu masuk samping HQ
+pintuKaca(39.7,0,6,3.95,false); // Gedung Karyawan
+}
 camera.far=320;camera.updateProjectionMatrix();
 // Mode grafik ringan: tanpa bayangan, tanpa lampu titik, material sederhana.
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.NoToneMapping;
@@ -1128,7 +1136,7 @@ gedung.forEach((v,i)=>g.setColorAt(i,warna.setHex([0x9db2c4,0xc9b59a,0x8ba3b8,0x
 banyak(new THREE.CylinderGeometry(.3,.45,3,6),0x6b4932,pohon,([x,z])=>{o.position.set(x,1.4,z);o.scale.set(1,1,1)});
 banyak(new THREE.SphereGeometry(1.8,8,6),0x3e8f4c,pohon,([x,z])=>o.position.set(x,4,z));
 for(const [t,x,z] of [['KAWASAN UTARA',0,-420],['KAWASAN SELATAN',0,420],['KAWASAN BARAT',-420,0],['KAWASAN TIMUR',420,0]])label(t,x,9,z,'#f4c95d').scale.set(24,6,1);
-const tempat=[['HQ',0,0],['Karyawan',47,0],['ATM',35,9],['Kolam',0,65],['Parkir',-26,20],['Utara',0,-420],['Selatan',0,420],['Barat',-420,0],['Timur',420,0],['Burung',0,-750],['Kura-Kura',0,750],['Banteng',-750,0],['Beruang',750,0]];
+const tempat=[['HQ',0,0],['Karyawan',47,0],['Kolam',0,65],['Parkir',-26,20],['Utara',0,-420],['Selatan',0,420],['Barat',-420,0],['Timur',420,0],['Burung',0,-750],['Kura-Kura',0,750],['Banteng',-750,0],['Beruang',750,0]];
 // ===== Patung raksasa di empat ujung kota =====
 {const bahan=(c,kilap=.6)=>new THREE.MeshStandardMaterial({color:c,metalness:kilap,roughness:.3,emissive:c,emissiveIntensity:.22});
 const emas=bahan(0xf2c14e),marmer=bahan(0xf3efe6,.1),hitam=bahan(0x15151c,.3),giok=bahan(0x1f9d6e),giokTua=bahan(0x0f5c43),perunggu=bahan(0x9a4f2c),madu=bahan(0x8a5a2b),krem=bahan(0xe9cf9a,.2);
@@ -1182,7 +1190,7 @@ ctx.strokeStyle='#555b63';ctx.lineWidth=Math.max(2,10*k);ctx.beginPath();ctx.mov
 ctx.beginPath();ctx.arc(X(0),Z(0),170*k,0,7);ctx.moveTo(X(-170),Z(48));ctx.lineTo(X(170),Z(48));ctx.stroke();
 ctx.fillStyle='#d8d3c8';for(const [x,z,w,d] of gedung)ctx.fillRect(X(x-w/2),Z(z-d/2),w*k,d*k);
 ctx.font=(besar?12:9)+'px sans-serif';ctx.textAlign='center';
-for(const [t,x,z] of tempat){if(besar&&(t==='ATM'||t==='Karyawan'||t==='Kolam'||t==='Parkir'))continue;ctx.fillStyle='#f4c95d';ctx.fillRect(X(x)-3,Z(z)-3,6,6);ctx.fillStyle='#fff';ctx.fillText(t,X(x),Z(z)-5)}
+for(const [t,x,z] of tempat){if(besar&&(t==='Karyawan'||t==='Kolam'||t==='Parkir'))continue;ctx.fillStyle='#f4c95d';ctx.fillRect(X(x)-3,Z(z)-3,6,6);ctx.fillStyle='#fff';ctx.fillText(t,X(x),Z(z)-5)}
 ctx.fillStyle='#4fc3ff';for(const q of (window.pemainLain?.values()||[]))if(q.g.visible){ctx.beginPath();ctx.arc(X(q.g.position.x),Z(q.g.position.z),3,0,7);ctx.fill()}
 ctx.save();ctx.translate(X(p.x),Z(p.z));ctx.rotate(-yaw);ctx.fillStyle='#ff4d4d';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.fill();ctx.restore()},150)}
 // ===== Multiplayer, chat, dan suara =====
@@ -1264,6 +1272,11 @@ menu.querySelectorAll('[data-situs]').forEach(b=>b.onclick=()=>{const k=b.datase
 if(frame.dataset.situs!==k){frame.dataset.situs=k;frame.removeAttribute('srcdoc');frame.src=k==='sistemk'?urlSistemK():WEB_URL}
 q('#judulweb').textContent='PC · '+b.querySelector('b').textContent;menu.hidden=true;webEl.style.display='flex'});
 q('#tutuppilih').onclick=()=>menu.hidden=true;
+// Admin hanya Sistem K Kapital, anggota hanya Energy Star.
+const aturSitus=admin=>{window.adminEnergy=admin;menu.querySelectorAll('[data-situs]').forEach(b=>b.style.display=(b.dataset.situs==='sistemk')===admin?'':'none');webEl.style.display='none';menu.hidden=true};
+aturSitus(false);
+const cekSitus=async()=>{if(!window.akunUser||!db)return;const {data}=await db.rpc('saya_admin');aturSitus(data===true)};
+addEventListener('akun',cekSitus);cekSitus();
 q('#menupc').onclick=()=>{webEl.style.display='none';menu.hidden=false};
 addEventListener('keydown',e=>{if(menu.hidden)return;e.stopImmediatePropagation();if(e.key==='Escape')menu.hidden=true},true)}
 
